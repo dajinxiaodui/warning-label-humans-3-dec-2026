@@ -16,6 +16,11 @@ import { strict as assert } from "node:assert";
 const line =
   "WARNING: Contents need eight hours of sleep, three meals, and constant reassurance, and will malfunction loudly if any are missing.";
 
+function wordCount(text: string): number {
+  // Words are whitespace-separated tokens; an empty string has none.
+  return text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
+}
+
 // Gate: entry.txt must be UTF-8 text of 1 to 180 characters, not only
 // whitespace, and the label itself at most 25 words - an entry outside
 // the gate is never judged.
@@ -24,9 +29,10 @@ assert.ok(
   `entry.txt gate is 1-180 characters; this line is ${line.length} characters`,
 );
 assert.ok(line.trim().length > 0, "entry.txt gate requires non-whitespace text");
+assert.ok(!line.includes("\n"), "entry must be a single line");
 assert.ok(
-  line.trim().split(/\s+/).length <= 25,
-  `label must be at most 25 words; this line is ${line.trim().split(/\s+/).length} words`,
+  wordCount(line) <= 25,
+  `label must be at most 25 words; this line is ${wordCount(line)} words`,
 );
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
@@ -38,4 +44,6 @@ writeFileSync(outPath, line + "\n", "utf8");
 // silent write failure can never pass as a valid entry.
 const written = readFileSync(outPath, "utf8");
 assert.equal(written, line + "\n", "entry.txt read-back does not match the line");
+assert.ok(!written.slice(0, -1).includes("\n"), "entry.txt must be a single line");
+assert.ok(wordCount(written.trim()) <= 25, "entry.txt must be at most 25 words");
 console.error(`wrote ${written.trim().length} characters to ${outPath}`);
